@@ -609,7 +609,10 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_setup_required: boolean
           account_type: string
+          adult_confirmation_version: number | null
+          adult_confirmed_at: string | null
           avatar_url: string | null
           badges: Json
           basic_subscription_until: string | null
@@ -638,7 +641,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          account_setup_required?: boolean
           account_type?: string
+          adult_confirmation_version?: number | null
+          adult_confirmed_at?: string | null
           avatar_url?: string | null
           badges?: Json
           basic_subscription_until?: string | null
@@ -667,7 +673,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          account_setup_required?: boolean
           account_type?: string
+          adult_confirmation_version?: number | null
+          adult_confirmed_at?: string | null
           avatar_url?: string | null
           badges?: Json
           basic_subscription_until?: string | null
@@ -923,6 +932,12 @@ export type Database = {
         Args: { _exercise_id: string; _user_id: string }
         Returns: boolean
       }
+      complete_account_setup: {
+        Args: { _adult_confirmed?: boolean; _choice: string }
+        Returns: Database["public"]["Tables"]["profiles"]["Row"]
+      }
+      confirm_adult_account: { Args: never; Returns: string }
+      claim_teacher_invitation: { Args: { _code: string }; Returns: string }
       clone_template_to_exercise: {
         Args: { _template_id: string }
         Returns: string
@@ -978,6 +993,17 @@ export type Database = {
         Returns: boolean
       }
       is_linked_parent: { Args: { _child_id: string }; Returns: boolean }
+      list_my_exercises: {
+        Args: never
+        Returns: {
+          content: Json
+          id: string
+          target_language: string
+          title: string
+          type: string
+          video_url: string
+        }[]
+      }
       mark_lesson_complete: {
         Args: { _enrollment_id: string; _lesson: number }
         Returns: {

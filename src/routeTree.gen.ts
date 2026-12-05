@@ -32,6 +32,7 @@ import { Route as AuthenticatedCoursesIdRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCurriculumTunisianRouteImport } from './routes/_authenticated/curriculum.tunisian'
 import { Route as AuthenticatedKidsIndexRouteImport } from './routes/_authenticated/kids.index'
 import { Route as AuthenticatedKidsChatRouteImport } from './routes/_authenticated/kids.chat'
+import { Route as AuthenticatedAccountSetupRouteImport } from './routes/_authenticated/account-setup'
 import { Route as AuthenticatedKidsExercisesRouteImport } from './routes/_authenticated/kids.exercises'
 import { Route as AuthenticatedTeachAvailabilityRouteImport } from './routes/_authenticated/teach.availability'
 import { Route as AuthenticatedTeachBuilderRouteImport } from './routes/_authenticated/teach.builder'
@@ -162,6 +163,11 @@ const AuthenticatedKidsChatRoute = AuthenticatedKidsChatRouteImport.update({
   path: '/kids/chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAccountSetupRoute = AuthenticatedAccountSetupRouteImport.update({
+  id: '/account-setup',
+  path: '/account-setup',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedKidsExercisesRoute =
   AuthenticatedKidsExercisesRouteImport.update({
     id: '/kids/exercises',
@@ -243,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/courses/$id': typeof AuthenticatedCoursesIdRouteWithChildren
   '/curriculum/tunisian': typeof AuthenticatedCurriculumTunisianRoute
   '/kids/chat': typeof AuthenticatedKidsChatRoute
+  '/account-setup': typeof AuthenticatedAccountSetupRoute
   '/kids/exercises': typeof AuthenticatedKidsExercisesRoute
   '/teach/availability': typeof AuthenticatedTeachAvailabilityRoute
   '/teach/builder': typeof AuthenticatedTeachBuilderRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/courses/$id': typeof AuthenticatedCoursesIdRouteWithChildren
   '/curriculum/tunisian': typeof AuthenticatedCurriculumTunisianRoute
   '/kids/chat': typeof AuthenticatedKidsChatRoute
+  '/account-setup': typeof AuthenticatedAccountSetupRoute
   '/kids/exercises': typeof AuthenticatedKidsExercisesRoute
   '/teach/availability': typeof AuthenticatedTeachAvailabilityRoute
   '/teach/builder': typeof AuthenticatedTeachBuilderRoute
@@ -313,6 +321,7 @@ export interface FileRoutesById {
   '/_authenticated/courses/$id': typeof AuthenticatedCoursesIdRouteWithChildren
   '/_authenticated/curriculum/tunisian': typeof AuthenticatedCurriculumTunisianRoute
   '/_authenticated/kids/chat': typeof AuthenticatedKidsChatRoute
+  '/_authenticated/account-setup': typeof AuthenticatedAccountSetupRoute
   '/_authenticated/kids/exercises': typeof AuthenticatedKidsExercisesRoute
   '/_authenticated/teach/availability': typeof AuthenticatedTeachAvailabilityRoute
   '/_authenticated/teach/builder': typeof AuthenticatedTeachBuilderRoute
@@ -349,6 +358,7 @@ export interface FileRouteTypes {
     | '/courses/$id'
     | '/curriculum/tunisian'
     | '/kids/chat'
+    | '/account-setup'
     | '/kids/exercises'
     | '/teach/availability'
     | '/teach/builder'
@@ -383,6 +393,7 @@ export interface FileRouteTypes {
     | '/courses/$id'
     | '/curriculum/tunisian'
     | '/kids/chat'
+    | '/account-setup'
     | '/kids/exercises'
     | '/teach/availability'
     | '/teach/builder'
@@ -418,6 +429,7 @@ export interface FileRouteTypes {
     | '/_authenticated/courses/$id'
     | '/_authenticated/curriculum/tunisian'
     | '/_authenticated/kids/chat'
+    | '/_authenticated/account-setup'
     | '/_authenticated/kids/exercises'
     | '/_authenticated/teach/availability'
     | '/_authenticated/teach/builder'
@@ -605,6 +617,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedKidsChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/account-setup': {
+      id: '/_authenticated/account-setup'
+      path: '/account-setup'
+      fullPath: '/account-setup'
+      preLoaderRoute: typeof AuthenticatedAccountSetupRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/kids/exercises': {
       id: '/_authenticated/kids/exercises'
       path: '/kids/exercises'
@@ -717,6 +736,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdultsExercisesRoute: typeof AuthenticatedAdultsExercisesRoute
   AuthenticatedCurriculumTunisianRoute: typeof AuthenticatedCurriculumTunisianRoute
   AuthenticatedKidsChatRoute: typeof AuthenticatedKidsChatRoute
+  AuthenticatedAccountSetupRoute: typeof AuthenticatedAccountSetupRoute
   AuthenticatedKidsExercisesRoute: typeof AuthenticatedKidsExercisesRoute
   AuthenticatedTeachAvailabilityRoute: typeof AuthenticatedTeachAvailabilityRoute
   AuthenticatedTeachBuilderRoute: typeof AuthenticatedTeachBuilderRoute
@@ -745,6 +765,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdultsExercisesRoute: AuthenticatedAdultsExercisesRoute,
   AuthenticatedCurriculumTunisianRoute: AuthenticatedCurriculumTunisianRoute,
   AuthenticatedKidsChatRoute: AuthenticatedKidsChatRoute,
+  AuthenticatedAccountSetupRoute: AuthenticatedAccountSetupRoute,
   AuthenticatedKidsExercisesRoute: AuthenticatedKidsExercisesRoute,
   AuthenticatedTeachAvailabilityRoute: AuthenticatedTeachAvailabilityRoute,
   AuthenticatedTeachBuilderRoute: AuthenticatedTeachBuilderRoute,

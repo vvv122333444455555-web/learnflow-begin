@@ -6,7 +6,7 @@ import { Mail, Lock, User, Languages, Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
-import { getWorkspaceRole, workspaceHome } from "@/lib/security-rules";
+import { getWorkspaceRole, needsAccountSetup, workspaceHome } from "@/lib/security-rules";
 import type { Database } from "@/integrations/supabase/types";
 
 const search = z.object({
@@ -27,6 +27,7 @@ function AuthPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -35,10 +36,12 @@ function AuthPage() {
     if (!auth.user) return;
     const [roles, profile] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", auth.user.id),
-      supabase.from("profiles").select("track").eq("id", auth.user.id).maybeSingle(),
+      supabase.from("profiles").select("*").eq("id", auth.user.id).maybeSingle(),
     ]);
     if (roles.error || profile.error || !profile.data) throw new Error("تعذر التحقق من الحساب");
-    await navigate({ to: workspaceHome(getWorkspaceRole((roles.data ?? []).map((r) => r.role)), profile.data.track) });
+    const role = getWorkspaceRole((roles.data ?? []).map((r) => r.role));
+    const setupRequired = needsAccountSetup(role, profile.data as { account_setup_required?: boolean | null });
+    await navigate({ to: workspaceHome(role, profile.data.track, setupRequired) });
   };
 
   const applySelectedStudentTrack = async () => {
@@ -60,16 +63,18 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
+        if (track === "adults" && !adultConfirmed) { toast.error("يرجى تأكيد أنك بالغ (18 سنة فأكثر)"); setLoading(false); return; }
         const account_type = track === "kids" ? "parent" : "adult";
         const { data, error } = await supabase.auth.signUp({
           email, password,
           options: {
             emailRedirectTo: `${window.location.origin}/`,
-            data: { full_name: fullName, track, account_type },
+            data: { full_name: fullName, track, account_type, ...(track === "adults" ? { adult_confirmed: "true" } : {}) },
           },
         });
         if (error) throw error;
-        toast.success("تم إنشاء الحساب!");
+        if (!data.session) toast.success("تم إنشاء الحساب — تحقّق من بريدك الإلكتروني لتأكيده ثم سجّل الدخول.");
+        else toast.success("تم إنشاء الحساب!");
         if (data.session) {
           const updatedProfile = await applySelectedStudentTrack();
           goToTrack(updatedProfile?.track ?? track);
@@ -89,7 +94,7 @@ function AuthPage() {
   };
 
   const onGoogle = async () => {
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/` });
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/account-setup` });
     if (result.error) toast.error("تعذّر الدخول عبر Google");
   };
 
@@ -162,6 +167,12 @@ function AuthPage() {
             )}
             <Field icon={<Mail className="w-4 h-4"/>} label={mode === "signup" && kidsUI ? "البريد الإلكتروني لولي الأمر" : "البريد الإلكتروني"} type="email" placeholder="you@example.com" value={email} onChange={setEmail} required />
             <Field icon={<Lock className="w-4 h-4"/>} label="كلمة المرور" type="password" placeholder="••••••••" value={password} onChange={setPassword} required />
+            {mode === "signup" && track === "adults" && (
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-1" checked={adultConfirmed} onChange={(e) => setAdultConfirmed(e.target.checked)} />
+                <span>أُقرّ بأنني أبلغ 18 سنة أو أكثر. (إقرار ذاتي، لا يُعدّ تحققًا من العمر.)</span>
+              </label>
+            )}
 
 
             <button type="submit" disabled={loading}
