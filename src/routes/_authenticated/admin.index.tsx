@@ -47,7 +47,7 @@ function AdminDash() {
   })(); }, [navigate]);
 
   const generate = async () => {
-    const { data, error } = await supabase.rpc("generate_teacher_code", {});
+    const { data, error } = await supabase.rpc("generate_teacher_code", { _max_uses: 1 }); // _max_uses selects the single, unambiguous overload
     if (error) return toast.error(error.message);
     toast.success(`تم إنشاء: ${data}`); load();
   };
