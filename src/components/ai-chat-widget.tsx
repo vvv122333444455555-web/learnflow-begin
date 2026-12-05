@@ -6,6 +6,19 @@ import { Send, Loader2, Sparkles } from "lucide-react";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
+/** Edge function 4xx/5xx bodies carry the useful (Arabic) message; supabase-js hides them in error.context. */
+async function edgeErrorMessage(error: unknown): Promise<string> {
+  try {
+    const res = (error as { context?: Response }).context;
+    if (res && typeof res.json === "function") {
+      const body = await res.json();
+      if (body?.error === "age_confirmation_required") return body.message ?? "يرجى تأكيد أنك بالغ (18+) لاستخدام المساعد.";
+      if (typeof body?.error === "string") return body.error;
+    }
+  } catch { /* fall through */ }
+  return error instanceof Error ? error.message : "تعذر إرسال الرسالة";
+}
+
 export function AiChatWidget({ palette = "adult" }: { palette?: "adult" | "kid" }) {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
@@ -26,9 +39,9 @@ export function AiChatWidget({ palette = "adult" }: { palette?: "adult" | "kid" 
     setSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-chat", {
-        body: { message: text, history: messages.slice(-12) },
+        body: { message: text },
       });
-      if (error) throw error;
+      if (error) throw new Error(await edgeErrorMessage(error));
       if (data?.error) throw new Error(data.error);
       setMessages([...nextMessages, { role: "assistant", content: data.reply as string }]);
     } catch (e) {

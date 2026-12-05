@@ -51,7 +51,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
       const qs = ex.content?.questions ?? [];
       return qs.map((q: any, i: number) => {
         const parts = String(q.text || "").split("___");
-        const arr: string[] = answers[i] ?? Array(q.blanks?.length ?? Math.max(parts.length - 1, 0)).fill("");
+        const arr: string[] = answers[i] ?? Array(q.blank_count ?? q.blanks?.length ?? Math.max(parts.length - 1, 0)).fill("");
         return (
           <Card key={i} n={i + 1}>
             <div className="flex flex-wrap items-center gap-2 leading-loose">
@@ -100,7 +100,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
 
     if (ex.type === "ordering") {
       const qs = ex.content?.questions ?? [];
-      return qs.map((q: any, i: number) => <OrderingQ key={i} n={i + 1} words={q.correct ?? []} value={answers[i]} onChange={(v) => set(i, v)} lang={lang}/>);
+      return qs.map((q: any, i: number) => <OrderingQ key={i} n={i + 1} words={q.words ?? q.correct ?? []} value={answers[i]} onChange={(v) => set(i, v)} lang={lang}/>);
     }
 
     if (ex.type === "flashcards") {

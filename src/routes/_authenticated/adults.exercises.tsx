@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ExercisePlayer, type Exercise } from "@/components/exercise-player";
+import { loadStudentExercises } from "@/lib/student-exercises";
 import { useRoleGuard } from "@/hooks/use-role-guard";
 import { Mascot } from "@/components/mascot";
 
@@ -21,8 +22,9 @@ function AdultsExercises() {
   const [result, setResult] = useState<{ score: number; max_score: number } | null>(null);
 
   useEffect(() => { if (!ready) return; (async () => {
-    const { data } = await supabase.from("exercises").select("id, title, type, content, video_url, target_language").eq("published", true).order("created_at", { ascending: false });
-    setList((data ?? []) as Exercise[]);
+    const { list: items, error } = await loadStudentExercises(supabase as any);
+    if (error) toast.error(error);
+    setList(items);
   })(); }, [ready]);
 
   const submit = async (answers: Record<string, any>) => {

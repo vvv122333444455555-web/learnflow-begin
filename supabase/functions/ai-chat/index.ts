@@ -1,18 +1,30 @@
 // Supabase Edge Function: ai-chat
-// Proxies a chat message to the Anthropic API on behalf of the logged-in
-// student (kid or adult), using a role-appropriate system prompt. The
-// Anthropic API key never reaches the browser — it lives only as a
-// Supabase secret (ANTHROPIC_API_KEY) read here on the server.
+// Proxies a chat message to Gemini on behalf of a signed-in ADULT account.
+// The API key never reaches the browser (Supabase secret GEMINI_API_KEY).
+//
+// Security model (verify_jwt = false in config.toml because the token is verified here):
+//  * Bearer token is parsed strictly and verified with auth.getUser(token).
+//  * Only adult/adults accounts (and, once the column exists, 18+ self-confirmed) may chat;
+//    children's text is never sent to the model.
+//  * Conversation history is loaded server-side from ai_chat_messages; client-supplied
+//    history is ignored (it could forge "assistant" turns).
+//  * Durable per-user rate limits are counted from ai_chat_messages (survive restarts and
+//    new sessions), plus a request size cap.
+//  * CORS uses an origin allowlist (see _shared/http.ts), never "*".
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { bearerToken, corsHeaders, jsonResponse, readJsonLimited } from "../_shared/http.ts";
+import { evaluateChatAccess } from "../_shared/chat-access.ts";
 
 const MAX_MESSAGE_LEN = 800;
-const MAX_HISTORY = 12; // last N messages sent as context, keeps cost predictable
+const MAX_HISTORY = 12; // last N stored messages sent as context, keeps cost predictable
+const MAX_BODY_CHARS = 4000;
+// Durable limits on user messages (assistant rows are not counted).
+const LIMITS = [
+  { seconds: 60, max: 6 },
+  { seconds: 3600, max: 60 },
+  { seconds: 86400, max: 200 },
+];
 
 const KID_SYSTEM_PROMPT = `أنت "صديقي" مساعد تعليمي ودود لمنصة تعليم لغات تونسية موجه للأطفال.
 قواعد صارمة يجب اتباعها دائمًا:
@@ -31,50 +43,56 @@ const ADULT_SYSTEM_PROMPT = `أنت مساعد محادثة لمنصة تعلي�
 - أجوبتك مركّزة ومفيدة، بدون إطالة غير ضرورية.`;
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: CORS_HEADERS });
+  const cors = corsHeaders(req.headers.get("origin"), Deno.env.get("ALLOWED_ORIGINS"));
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405, cors);
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Not authenticated" }), { status: 401, headers: CORS_HEADERS });
-    }
+    const token = bearerToken(req.headers.get("Authorization"));
+    if (!token) return jsonResponse({ error: "Not authenticated" }, 401, cors);
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } },
+      { global: { headers: { Authorization: `Bearer ${token}` } } },
     );
 
-    const { data: userData, error: userErr } = await supabase.auth.getUser();
-    if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: "Not authenticated" }), { status: 401, headers: CORS_HEADERS });
-    }
+    const { data: userData, error: userErr } = await supabase.auth.getUser(token);
+    if (userErr || !userData.user) return jsonResponse({ error: "Not authenticated" }, 401, cors);
     const userId = userData.user.id;
 
-    const { message, history } = await req.json();
-    if (typeof message !== "string" || !message.trim()) {
-      return new Response(JSON.stringify({ error: "Empty message" }), { status: 400, headers: CORS_HEADERS });
-    }
-    if (message.length > MAX_MESSAGE_LEN) {
-      return new Response(JSON.stringify({ error: "الرسالة طويلة جدًا" }), { status: 400, headers: CORS_HEADERS });
-    }
+    const parsed = await readJsonLimited(req, MAX_BODY_CHARS);
+    if (!parsed.ok) return jsonResponse({ error: parsed.status === 413 ? "Request too large" : "Invalid JSON" }, parsed.status, cors);
+    const message = parsed.value?.message;
+    if (typeof message !== "string" || !message.trim()) return jsonResponse({ error: "Empty message" }, 400, cors);
+    if (message.length > MAX_MESSAGE_LEN) return jsonResponse({ error: "الرسالة طويلة جدًا" }, 400, cors);
 
+    // Fail closed before anything is sent to Gemini or saved. select("*") so the check also
+    // sees adult_confirmed_at once that column exists.
     const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("track, account_type, full_name")
-      .eq("id", userId)
-      .maybeSingle();
-
-    // Fail closed before sending any child text to Gemini or saving a conversation.
-    // Includes shared parent/kids accounts until verified consent and guided AI are operational.
-    if (profileError || profile?.account_type !== "adult" || profile?.track !== "adults") {
-      return new Response(JSON.stringify({ error: "المساعد غير متاح للأطفال حاليًا حتى اعتماد موافقة ولي الأمر وضوابط التعلم الآمن." }), {
-        status: 403, headers: { ...CORS_HEADERS, "content-type": "application/json" },
-      });
+      .from("profiles").select("*").eq("id", userId).maybeSingle();
+    const access = profileError ? ({ allowed: false, code: "not_available" } as const) : evaluateChatAccess(profile);
+    if (!access.allowed) {
+      return jsonResponse(access.code === "age_confirmation_required"
+        ? { error: "age_confirmation_required", message: "يرجى تأكيد أنك بالغ (18+) من إعدادات الحساب لاستخدام المساعد." }
+        : { error: "المساعد غير متاح للأطفال حاليًا حتى اعتماد موافقة ولي الأمر وضوابط التعلم الآمن." }, 403, cors);
     }
-    const systemPrompt = ADULT_SYSTEM_PROMPT;
 
-    const trimmedHistory = Array.isArray(history) ? history.slice(-MAX_HISTORY) : [];
+    // Durable per-user rate limit, counted from stored user messages.
+    for (const l of LIMITS) {
+      const since = new Date(Date.now() - l.seconds * 1000).toISOString();
+      const { count, error: cErr } = await supabase.from("ai_chat_messages")
+        .select("id", { count: "exact", head: true }).eq("user_id", userId).eq("role", "user").gte("created_at", since);
+      if (cErr) return jsonResponse({ error: "خطأ غير متوقع" }, 500, cors);
+      if ((count ?? 0) >= l.max) {
+        return jsonResponse({ error: "طلبات كثيرة، حاول بعد قليل" }, 429, cors, { "Retry-After": String(Math.min(l.seconds, 60)) });
+      }
+    }
+
+    // History comes from the server, not the client.
+    const { data: past } = await supabase.from("ai_chat_messages")
+      .select("role, content").eq("user_id", userId).order("created_at", { ascending: false }).limit(MAX_HISTORY);
+    const trimmedHistory = (past ?? []).reverse();
     const contents = [
       ...trimmedHistory.map((m: any) => ({
         role: m.role === "assistant" ? "model" : "user",
@@ -84,46 +102,39 @@ Deno.serve(async (req) => {
     ];
 
     const apiKey = Deno.env.get("GEMINI_API_KEY");
-    if (!apiKey) {
-      return new Response(JSON.stringify({ error: "AI chat is not configured yet (missing API key)" }), { status: 503, headers: CORS_HEADERS });
-    }
+    if (!apiKey) return jsonResponse({ error: "AI chat is not configured yet (missing API key)" }, 503, cors);
 
     const aiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent`,
       {
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
+        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
         body: JSON.stringify({
           contents,
-          systemInstruction: { parts: [{ text: systemPrompt }] },
+          systemInstruction: { parts: [{ text: ADULT_SYSTEM_PROMPT }] },
           generationConfig: { maxOutputTokens: 800, thinkingConfig: { thinkingBudget: 0 } },
         }),
       },
     );
 
     if (!aiRes.ok) {
-      const errText = await aiRes.text();
-      console.error("Gemini API error:", aiRes.status, errText);
-      return new Response(JSON.stringify({ error: "تعذر الوصول للمساعد الذكي، حاول مرة أخرى" }), { status: 502, headers: CORS_HEADERS });
+      console.error("Gemini API error:", aiRes.status, await aiRes.text());
+      return jsonResponse({ error: "تعذر الوصول للمساعد الذكي، حاول مرة أخرى" }, 502, cors);
     }
 
     const aiData = await aiRes.json();
     const reply = aiData.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join("") ?? "";
 
-    // Best-effort persistence for history/admin visibility — failures here shouldn't break the chat.
-    await supabase.from("ai_chat_messages").insert([
+    // Persist both turns: the stored user message is what the durable rate limit counts.
+    const { error: saveErr } = await supabase.from("ai_chat_messages").insert([
       { user_id: userId, role: "user", content: message },
       { user_id: userId, role: "assistant", content: reply },
-    ]).select().then(() => {}).catch(() => {});
+    ]);
+    if (saveErr) console.error("ai-chat: could not save messages (rate limiting weakened):", saveErr.message);
 
-    return new Response(JSON.stringify({ reply }), {
-      headers: { ...CORS_HEADERS, "content-type": "application/json" },
-    });
+    return jsonResponse({ reply }, 200, cors);
   } catch (e) {
     console.error("ai-chat function error:", e);
-    return new Response(JSON.stringify({ error: "خطأ غير متوقع" }), { status: 500, headers: CORS_HEADERS });
+    return jsonResponse({ error: "خطأ غير متوقع" }, 500, cors);
   }
 });
