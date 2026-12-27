@@ -22,6 +22,20 @@
       "when": 1795604319334,
       "tag": "0002_admin_complimentary_access",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798371384504,
+      "tag": "0003_lets_eat_supplemental_units",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798371405974,
+      "tag": "0004_lets_eat_import_staging",
+      "breakpoints": true
     }
   ]
 }

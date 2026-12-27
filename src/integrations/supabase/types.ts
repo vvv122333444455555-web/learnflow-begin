@@ -145,6 +145,39 @@ export type Database = {
         }
         Relationships: []
       }
+      course_units: {
+        Row: {
+          course_id: string
+          description: string
+          id: string
+          number: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          description?: string
+          id?: string
+          number: number
+          title: string
+        }
+        Update: {
+          course_id?: string
+          description?: string
+          id?: string
+          number?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_units_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           created_at: string
@@ -409,6 +442,7 @@ export type Database = {
           time_limit_sec: number | null
           title: string
           type: string
+          unit_lesson_id: string | null
           updated_at: string
           video_url: string | null
           visibility: string
@@ -430,6 +464,7 @@ export type Database = {
           time_limit_sec?: number | null
           title: string
           type: string
+          unit_lesson_id?: string | null
           updated_at?: string
           video_url?: string | null
           visibility?: string
@@ -450,11 +485,20 @@ export type Database = {
           time_limit_sec?: number | null
           title?: string
           type?: string
+          unit_lesson_id?: string | null
           updated_at?: string
           video_url?: string | null
           visibility?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "exercises_unit_lesson_id_fkey"
+            columns: ["unit_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "unit_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       invoices: {
         Row: {
@@ -515,6 +559,19 @@ export type Database = {
           flag?: string | null
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      lets_eat_import_staging: {
+        Row: {
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          payload: NonNullable<Json>
+        }
+        Update: {
+          payload?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -872,6 +929,150 @@ export type Database = {
           },
         ]
       }
+      unit_answer_keys: {
+        Row: {
+          exercise_id: string
+          questions: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          exercise_id: string
+          questions: NonNullable<Json>
+        }
+        Update: {
+          exercise_id?: string
+          questions?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_answer_keys_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: true
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_lesson_progress: {
+        Row: {
+          completed_at: string
+          lesson_id: string
+          student_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          lesson_id: string
+          student_id: string
+        }
+        Update: {
+          completed_at?: string
+          lesson_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_lesson_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "unit_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_lessons: {
+        Row: {
+          content: NonNullable<Json>
+          id: string
+          position: number
+          title: string
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: NonNullable<Json>
+          id?: string
+          position: number
+          title: string
+          unit_id: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          id?: string
+          position?: number
+          title?: string
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_lessons_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "course_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_teacher_resources: {
+        Row: {
+          answer_key: string
+          guide: string
+          unit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_key: string
+          guide: string
+          unit_id: string
+        }
+        Update: {
+          answer_key?: string
+          guide?: string
+          unit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_teacher_resources_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: true
+            referencedRelation: "course_units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      unit_writing: {
+        Row: {
+          body: string
+          feedback: string
+          lesson_id: string
+          student_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          feedback?: string
+          lesson_id: string
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          feedback?: string
+          lesson_id?: string
+          student_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unit_writing_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "unit_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -980,6 +1181,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      complete_unit_lesson: { Args: { _lesson_id: string }; Returns: undefined }
       generate_teacher_code:
         | { Args: { _expires_at?: string }; Returns: string }
         | {
@@ -1023,7 +1225,15 @@ export type Database = {
         }
       }
       redeem_teacher_code: { Args: { _code: string }; Returns: undefined }
+      review_unit_writing: {
+        Args: { _feedback: string; _lesson_id: string; _student_id: string }
+        Returns: undefined
+      }
       revoke_teacher_code: { Args: { _code: string }; Returns: undefined }
+      save_unit_writing: {
+        Args: { _body: string; _lesson_id: string }
+        Returns: undefined
+      }
       self_register_as_teacher: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -1131,6 +1341,11 @@ export type Database = {
               score: number
             }[]
           }
+      submit_unit_exercise: {
+        Args: { _answers: Json; _exercise_id: string }
+        Returns: Json
+      }
+      unit_student_access: { Args: { _lesson_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "teacher" | "student"

@@ -1,0 +1,1 @@
+CREATE TABLE public.lets_eat_import_staging (payload jsonb NOT NULL); ALTER TABLE public.lets_eat_import_staging ENABLE ROW LEVEL SECURITY; GRANT ALL ON public.lets_eat_import_staging TO service_role; COMMENT ON TABLE public.lets_eat_import_staging IS 'Private file import staging for the supplied Lets Eat ZIP; no app-user access';
