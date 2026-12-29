@@ -21,7 +21,7 @@ function KidsExercises() {
   const [result, setResult] = useState<{ score: number; max_score: number } | null>(null);
 
   useEffect(() => { if (!ready) return; (async () => {
-    const { data } = await supabase.from("exercises").select("id, title, type, content, video_url, target_language").eq("published", true).order("created_at", { ascending: false });
+    const { data } = await supabase.from("exercises").select("id, title, type, content, video_url, target_language").eq("published", true).is("unit_lesson_id", null).order("created_at", { ascending: false });
     setList((data ?? []) as Exercise[]);
   })(); }, [ready]);
 

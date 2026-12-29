@@ -130,6 +130,7 @@ function CourseDetails() {
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Left: content */}
           <div className="lg:col-span-2 space-y-6">
+            {id === "6464db55-6011-4384-acb1-deeac22968a7" && <section className="p-6 rounded-2xl bg-card border border-border" dir="ltr"><p className="text-sm font-bold text-primary">Supplementary Unit 1 · English A1</p><h2 className="text-2xl font-bold my-2">Let's Eat!</h2><p className="mb-4">Five lessons about food, lunch, want and need. Your existing lessons stay unchanged.</p><Link to="/courses/$id/units/$unit" params={{id, unit: "7e76b4ae-2edb-52db-995b-51b8daa48ac1"}} className="inline-block rounded-xl bg-primary text-primary-foreground px-5 py-3 font-semibold">Open Let's Eat!</Link></section>}
             <section className="p-6 rounded-2xl bg-card border border-border" style={{ boxShadow: "var(--shadow-soft)" }}>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-accent-foreground" />

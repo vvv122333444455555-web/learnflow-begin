@@ -5,10 +5,11 @@ import { langToCode } from "@/hooks/use-speech";
 
 export type Exercise = { id: string; title: string; type: string; content: any; video_url?: string | null; target_language?: string | null };
 
-export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
+export function ExercisePlayer({ ex, onSubmit, palette = "adult", language }: {
   ex: Exercise;
   onSubmit: (answers: Record<string, any>) => void;
   palette?: "adult" | "kid";
+  language?: "en";
 }) {
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const set = (i: number, v: any) => setAnswers(a => ({ ...a, [String(i)]: v }));
@@ -38,7 +39,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
       return qs.map((q: any, i: number) => (
         <Card key={i} n={i + 1} q={q.statement} lang={lang}>
           <div className="grid grid-cols-2 gap-3">
-            {[{ v: true, l: "صحيح ✓" }, { v: false, l: "خطأ ✗" }].map(o => (
+            {[{ v: true, l: language === "en" ? "True ✓" : "صحيح ✓" }, { v: false, l: language === "en" ? "False ✗" : "خطأ ✗" }].map(o => (
               <button key={String(o.v)} type="button" onClick={() => set(i, o.v)}
                 className={`p-3 rounded-xl border-2 font-semibold ${answers[i] === o.v ? accent : "border-border"}`}>{o.l}</button>
             ))}
@@ -78,7 +79,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
         const right: string[] = q.right ?? [];
         const sel: number[] = answers[i] ?? Array(left.length).fill(-1);
         return (
-          <Card key={i} n={i + 1} q="اربط بين العمودين:">
+          <Card key={i} n={i + 1} q={language === "en" ? "Match the pairs:" : "اربط بين العمودين:"}>
             <div className="space-y-2">
               {left.map((l, li) => (
                 <div key={li} className="flex items-center gap-2">
@@ -87,7 +88,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
                   <span>←</span>
                   <select value={sel[li] ?? -1} onChange={(e) => { const c = [...sel]; c[li] = +e.target.value; set(i, c); }}
                     className="flex-1 p-2 rounded-lg border border-input bg-background">
-                    <option value={-1}>— اختر —</option>
+                    <option value={-1}>{language === "en" ? "— Choose —" : "— اختر —"}</option>
                     {right.map((r, ri) => <option key={ri} value={ri}>{r}</option>)}
                   </select>
                 </div>
@@ -100,7 +101,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
 
     if (ex.type === "ordering") {
       const qs = ex.content?.questions ?? [];
-      return qs.map((q: any, i: number) => <OrderingQ key={i} n={i + 1} words={q.correct ?? []} value={answers[i]} onChange={(v) => set(i, v)} lang={lang}/>);
+      return qs.map((q: any, i: number) => <OrderingQ key={i} n={i + 1} words={q.items ?? q.correct ?? []} value={answers[i]} onChange={(v) => set(i, v)} lang={lang} english={language === "en"}/>);
     }
 
     if (ex.type === "flashcards") {
@@ -117,7 +118,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult" }: {
       {render()}
       <button onClick={() => onSubmit(answers)}
         className="w-full py-3 rounded-xl text-white font-bold text-lg" style={{ background: primary }}>
-        إرسال ✨
+        {language === "en" ? "Submit answers" : "إرسال ✨"}
       </button>
     </div>
   );
@@ -138,13 +139,13 @@ function Card({ n, q, lang, children }: { n: number; q?: string; lang?: string; 
   );
 }
 
-function OrderingQ({ n, words, value, onChange, lang }: { n: number; words: string[]; value?: string[]; onChange: (v: string[]) => void; lang: string }) {
+function OrderingQ({ n, words, value, onChange, lang, english }: { n: number; words: string[]; value?: string[]; onChange: (v: string[]) => void; lang: string; english?: boolean }) {
   const shuffled = useMemo(() => [...words].sort(() => Math.random() - 0.5), [words]);
   const picked: string[] = value ?? [];
   const available = shuffled.filter(w => picked.filter(p => p === w).length < shuffled.filter(x => x === w).length);
   const isComplete = picked.length === words.length && words.length > 0;
   return (
-    <Card n={n} q="رتّب الكلمات:">
+    <Card n={n} q={english ? "Put the dialogue in order:" : "رتّب الكلمات:"}>
       <div className="min-h-12 p-3 rounded-xl border-2 border-dashed flex flex-wrap gap-2 mb-2">
         {picked.map((w, i) => (
           <button key={i} onClick={() => onChange(picked.filter((_, x) => x !== i))}
@@ -157,7 +158,7 @@ function OrderingQ({ n, words, value, onChange, lang }: { n: number; words: stri
             className="px-3 py-1 rounded-lg border-2 border-border hover:border-primary">{w}</button>
         ))}
       </div>
-      {isComplete && (
+      {isComplete && !english && (
         <div className="mt-3 pt-3 border-t">
           <PronunciationPractice text={picked.join(" ")} lang={lang} />
         </div>

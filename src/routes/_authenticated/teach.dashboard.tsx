@@ -87,6 +87,7 @@ function TeacherDashboard() {
           </Link>
         </div>
 
+        <Link to="/teach/units/$unit" params={{unit: "7e76b4ae-2edb-52db-995b-51b8daa48ac1"}} className="block rounded-2xl bg-card border p-6" dir="ltr"><div className="font-bold text-xl">Let's Eat! · English A1 · Unit 1</div><p className="text-muted-foreground">Five lessons, teacher guide, answer keys and writing review →</p></Link>
         <section className="rounded-2xl bg-card border p-6">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-bold">تماريني</h3>
