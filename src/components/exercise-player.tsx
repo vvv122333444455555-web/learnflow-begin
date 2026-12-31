@@ -25,7 +25,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult", language }: {
         <Card key={i} n={i + 1} q={q.question} lang={lang}>
           {q.options.map((o: string, oi: number) => (
             <label key={oi} className={`flex items-center gap-2 p-3 rounded-xl border-2 cursor-pointer transition ${answers[i] === oi ? accent : "border-border"}`}>
-              <input type="radio" checked={answers[i] === oi} onChange={() => set(i, oi)}/>
+              <input aria-label={language === "en" ? `${q.question} ${o}` : undefined} type="radio" checked={answers[i] === oi} onChange={() => set(i, oi)}/>
               <span className="flex-1">{o}</span>
               <SpeakButton text={o} lang={lang} />
             </label>
@@ -60,7 +60,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult", language }: {
                 <span key={pi} className="inline-flex items-center gap-2">
                   <span>{p}</span>
                   {pi < parts.length - 1 && (
-                    <input value={arr[pi] ?? ""}
+                    <input aria-label={language === "en" ? `${q.text} blank ${pi + 1}` : undefined} value={arr[pi] ?? ""}
                       onChange={(e) => { const c = [...arr]; c[pi] = e.target.value; set(i, c); }}
                       className="inline-block w-32 px-2 py-1 rounded border-2 border-dashed border-primary bg-background"/>
                   )}
@@ -86,7 +86,7 @@ export function ExercisePlayer({ ex, onSubmit, palette = "adult", language }: {
                   <span className="flex-1 p-2 rounded-lg bg-muted">{l}</span>
                   <SpeakButton text={l} lang={lang} />
                   <span>←</span>
-                  <select value={sel[li] ?? -1} onChange={(e) => { const c = [...sel]; c[li] = +e.target.value; set(i, c); }}
+                  <select aria-label={language === "en" ? `Match ${l}` : undefined} value={sel[li] ?? -1} onChange={(e) => { const c = [...sel]; c[li] = +e.target.value; set(i, c); }}
                     className="flex-1 p-2 rounded-lg border border-input bg-background">
                     <option value={-1}>{language === "en" ? "— Choose —" : "— اختر —"}</option>
                     {right.map((r, ri) => <option key={ri} value={ri}>{r}</option>)}

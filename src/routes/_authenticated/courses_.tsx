@@ -1,13 +1,13 @@
 import { authorizeWorkspace } from "@/lib/workspace-guard";
 import { pageHead } from "@/lib/page-head";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/app-shell";
 import { CourseCard } from "./dashboard";
 import { Search } from "lucide-react";
 
-export const Route = createFileRoute("/_authenticated/courses")({
+export const Route = createFileRoute("/_authenticated/courses_")({
   beforeLoad: () => authorizeWorkspace(["student"]),
   head: () => pageHead("الدورات", "الدورات في منصة LearnFlow لتعلم اللغات."),
   component: CoursesPage,
@@ -62,6 +62,7 @@ function CoursesPage() {
           <p className="text-muted-foreground mt-2">اختر اللغة والمستوى الذي يناسبك.</p>
         </div>
 
+        <section className="mb-6 rounded-2xl border bg-primary/5 p-6" dir="ltr"><p className="text-sm font-bold text-primary">English A1 — Beginning · Supplementary Unit 1</p><h2 className="text-2xl font-bold my-2">Let's Eat!</h2><p className="mb-4">Five lessons about food and lunch, with activities and a unit quiz.</p><Link to="/courses/$id/units/$unit" params={{id:"6464db55-6011-4384-acb1-deeac22968a7",unit:"7e76b4ae-2edb-52db-995b-51b8daa48ac1"}} className="inline-block rounded-xl bg-primary text-primary-foreground px-5 py-3 font-semibold">Open Let's Eat!</Link></section>
         {/* Search */}
         <div className="relative mb-6">
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

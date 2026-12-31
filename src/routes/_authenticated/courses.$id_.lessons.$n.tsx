@@ -9,7 +9,7 @@ import { getLessonContent } from "@/data/lesson-content";
 import { LessonContentView } from "@/components/lesson-content-view";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/courses/$id/lessons/$n")({
+export const Route = createFileRoute("/_authenticated/courses/$id_/lessons/$n")({
   beforeLoad: () => authorizeWorkspace(["student"]),
   head: () => pageHead("الدرس", "الدرس في منصة LearnFlow لتعلم اللغات."),
   component: LessonPage,
