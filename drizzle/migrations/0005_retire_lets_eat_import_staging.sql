@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.lets_eat_import_staging IS 'DEPRECATED: completed private Lets Eat ZIP import; retained without app-user access for audit only';
