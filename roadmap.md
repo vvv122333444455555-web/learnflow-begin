@@ -8,9 +8,10 @@
 - [ ] Deliver a precise report including blocked/deferred work.
 
 # Unit 1 content requests
-- [ ] Finish the earlier Hello, English! experience; currently unwired and held while the new target is clarified.
+- Deferred: Hello, English! remains separate and unwired; the latest request limits this update to Let's Eat!.
 - [x] Read all seven Let's Eat! ZIP files and inspect existing course, exercise and progress models.
 - [x] Confirm destination: English A1 — Beginning; preserve existing numbered lessons.
-- [ ] Integrate the five Let's Eat! lessons without replacing current material, with protected keys and teacher resources.
-- [ ] Verify learner/teacher access, activities, quiz results and persistent completion after integration.
-- [ ] Save changes without publishing or deploying.
+- [x] Integrate five Let's Eat! lessons as supplemental English A1 content with private keys and teacher resources.
+- [x] Verify real learner activities, quiz scores, retries, writing and persistent completion; verify staff access with the owner's teacher/admin account.
+- [x] Verify teacher-only access using a temporary account and persisted staff feedback using a temporary writing fixture.
+- [x] Save implementation and verification report without publishing or deploying.
